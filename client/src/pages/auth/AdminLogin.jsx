@@ -9,7 +9,7 @@ const AdminLogin = () => {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const { login } = useContext(AuthContext);
+  const { adminLogin } = useContext(AuthContext);
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
@@ -18,11 +18,7 @@ const AdminLogin = () => {
     setSubmitting(true);
 
     try {
-      const res = await login(email, password);
-      if (res.user.role !== 'admin') {
-        setError('Access Denied: Account is not authorized as Admin');
-        return;
-      }
+      await adminLogin(email, password);
       navigate('/admin/dashboard');
     } catch (err) {
       setError(err.response?.data?.message || 'Admin authentication failed.');

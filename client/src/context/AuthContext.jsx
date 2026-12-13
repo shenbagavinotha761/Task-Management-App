@@ -42,6 +42,25 @@ export const AuthProvider = ({ children }) => {
     return res.data;
   };
 
+  const adminLogin = async (email, password) => {
+    const res = await API.post('/auth/login', { email, password });
+
+    if (res.data.success && res.data.user.role === 'admin') {
+      setToken(res.data.token);
+      setUser(res.data.user);
+      localStorage.setItem('taskflow_token', res.data.token);
+      localStorage.setItem('taskflow_user', JSON.stringify(res.data.user));
+      return res.data;
+    }
+
+    logout();
+    const error = new Error('Access denied: account is not authorized as admin');
+    error.response = {
+      data: { message: 'Access Denied: Account is not authorized as Admin' },
+    };
+    throw error;
+  };
+
   const register = async (name, email, password, role = 'user') => {
     const res = await API.post('/auth/register', { name, email, password, role });
     if (res.data.success) {
@@ -72,6 +91,7 @@ export const AuthProvider = ({ children }) => {
         token,
         loading,
         login,
+        adminLogin,
         register,
         logout,
         updateUser,
