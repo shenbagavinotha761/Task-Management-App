@@ -4,6 +4,7 @@ const Activity = require('../models/Activity');
 const Notification = require('../models/Notification');
 const User = require('../models/User');
 const checkAndUpdateOverdueTasks = require('../utils/updateOverdue');
+const { isValidObjectId, isValidProgress } = require('../utils/taskValidation');
 
 // @desc    Get tasks assigned to logged-in user with filters
 // @route   GET /api/tasks/my
@@ -158,6 +159,20 @@ const startTask = async (req, res) => {
 const updateTaskProgress = async (req, res) => {
   try {
     const { progress, progressComment } = req.body;
+
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid task ID' });
+    }
+
+    if (req.user.role !== 'user') {
+      return res.status(403).json({ success: false, message: 'Only assigned users can update task progress' });
+    }
+
+    const allowedFields = ['progress', 'progressComment'];
+    if (Object.keys(req.body).some((field) => !allowedFields.includes(field))) {
+      return res.status(400).json({ success: false, message: 'Only progress and progressComment can be updated' });
+    }
+
     const task = await Task.findById(req.params.id);
 
     if (!task) {
@@ -175,12 +190,15 @@ const updateTaskProgress = async (req, res) => {
       });
     }
 
-    const numericProgress = Number(progress);
-    if (isNaN(numericProgress) || numericProgress < 0 || numericProgress > 100) {
-      return res.status(400).json({ success: false, message: 'Progress must be between 0 and 100' });
+    if (!isValidProgress(progress)) {
+      return res.status(400).json({ success: false, message: 'Progress must be a number between 0 and 100' });
     }
 
-    task.progress = numericProgress;
+    if (progressComment !== undefined && typeof progressComment !== 'string') {
+      return res.status(400).json({ success: false, message: 'Progress comment must be text' });
+    }
+
+    task.progress = progress;
     // Keep in progress (Rule: 100% does NOT make it COMPLETED)
     if (task.status === 'ASSIGNED') {
       task.status = 'IN_PROGRESS';
@@ -193,7 +211,7 @@ const updateTaskProgress = async (req, res) => {
       taskId: task._id,
       userId: req.user._id,
       action: 'PROGRESS_UPDATED',
-      description: `Progress updated to ${numericProgress}%${progressComment ? `: "${progressComment}"` : ''}`,
+      description: `Progress updated to ${progress}%${progressComment ? `: "${progressComment}"` : ''}`,
     });
 
     return res.json({

@@ -4,6 +4,7 @@ const Submission = require('../models/Submission');
 const Activity = require('../models/Activity');
 const Notification = require('../models/Notification');
 const checkAndUpdateOverdueTasks = require('../utils/updateOverdue');
+const { isValidObjectId, isValidProgress, isValidTaskStatus } = require('../utils/taskValidation');
 
 
 const createTask = async (req, res) => {
@@ -170,6 +171,45 @@ const getAdminTaskById = async (req, res) => {
 // @access  Private (Admin)
 const updateTask = async (req, res) => {
   try {
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid task ID' });
+    }
+
+    if (req.body.status !== undefined && !isValidTaskStatus(req.body.status)) {
+      return res.status(400).json({ success: false, message: 'Invalid task status' });
+    }
+
+    if (req.body.progress !== undefined && !isValidProgress(req.body.progress)) {
+      return res.status(400).json({ success: false, message: 'Progress must be a number between 0 and 100' });
+    }
+
+    if (req.body.assignedTo !== undefined && !isValidObjectId(req.body.assignedTo)) {
+      return res.status(400).json({ success: false, message: 'Invalid assigned user ID' });
+    }
+
+    const dateFields = ['startDate', 'dueDate'];
+    const parsedDates = {};
+    for (const field of dateFields) {
+      if (req.body[field] !== undefined) {
+        const date = new Date(req.body[field]);
+        if (typeof req.body[field] !== 'string' || Number.isNaN(date.getTime())) {
+          return res.status(400).json({ success: false, message: `Invalid ${field}` });
+        }
+        parsedDates[field] = date;
+      }
+    }
+
+    if (req.body.assignedTo !== undefined) {
+      const assignedUser = await User.findOne({
+        _id: req.body.assignedTo,
+        role: 'user',
+        status: 'active',
+      });
+      if (!assignedUser) {
+        return res.status(400).json({ success: false, message: 'Assigned user must be an active user account' });
+      }
+    }
+
     const task = await Task.findById(req.params.id);
     if (!task) {
       return res.status(404).json({ success: false, message: 'Task not found' });
@@ -178,9 +218,26 @@ const updateTask = async (req, res) => {
     const fieldsToUpdate = ['title', 'description', 'category', 'priority', 'assignedTo', 'startDate', 'dueDate', 'requirements', 'expectedOutput', 'status', 'progress'];
     fieldsToUpdate.forEach((field) => {
       if (req.body[field] !== undefined) {
-        task[field] = req.body[field];
+        task[field] = parsedDates[field] || req.body[field];
       }
     });
+
+    const nextStatus = req.body.status !== undefined ? req.body.status : task.status;
+    const nextProgress = req.body.progress !== undefined ? req.body.progress : task.progress;
+    if (nextStatus === 'COMPLETED' && nextProgress !== 100) {
+      return res.status(400).json({ success: false, message: 'Completed tasks must have 100% progress' });
+    }
+    if (nextStatus === 'COMPLETED' && task.status !== 'COMPLETED') {
+      task.completedAt = new Date();
+    } else if (nextStatus !== 'COMPLETED' && task.status === 'COMPLETED') {
+      task.completedAt = null;
+    }
+
+    const nextStartDate = parsedDates.startDate || task.startDate;
+    const nextDueDate = parsedDates.dueDate || task.dueDate;
+    if (nextStartDate && nextDueDate && nextStartDate > nextDueDate) {
+      return res.status(400).json({ success: false, message: 'Start date must be on or before due date' });
+    }
 
     if (req.file) {
       task.attachment = `/uploads/${req.file.filename}`;
@@ -202,7 +259,10 @@ const updateTask = async (req, res) => {
     });
   } catch (error) {
     console.error('updateTask error:', error);
-    return res.status(500).json({ success: false, message: error.message });
+    if (error.name === 'ValidationError') {
+      return res.status(400).json({ success: false, message: error.message });
+    }
+    return res.status(500).json({ success: false, message: 'Unable to update task' });
   }
 };
 
