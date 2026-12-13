@@ -186,7 +186,22 @@ Seed variables are only for the seed flow; they are not default login credential
 
 ## Screenshots
 
-No application screenshots are currently included in this repository. The source contains an image asset, but it is not a screenshot of the running application.
+## Screenshots
+
+### Admin Dashboard
+![Admin Dashboard](screenshots/admin-dashboard.png)
+
+### Task Assignment
+![Task Assignment](screenshots/assign-task.png)
+
+### Task Assignment for User
+![Task Assignment for User](screenshots/assign-task-for-user.png)
+
+### Task Creation
+![Task Creation](screenshots/create-task-for-user.png)
+
+### Task Monitoring
+![Task Monitoring](screenshots/task-monitoring.png)
 
 ## Code0 AI Development Experience
 
