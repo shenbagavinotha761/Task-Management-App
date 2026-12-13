@@ -1,5 +1,6 @@
 import React from 'react';
 import { FileText, Paperclip, CheckCircle2, XCircle, Clock, AlertTriangle } from 'lucide-react';
+import ProtectedAttachment from './ProtectedAttachment';
 
 const SubmissionHistory = ({ submissions = [] }) => {
   if (!submissions || submissions.length === 0) {
@@ -59,10 +60,8 @@ const SubmissionHistory = ({ submissions = [] }) => {
 
             {sub.attachment && (
               <div style={{ marginBottom: '0.75rem' }}>
-                <a
-                  href={`http://localhost:5000${sub.attachment}`}
-                  target="_blank"
-                  rel="noreferrer"
+                <ProtectedAttachment
+                  attachment={sub.attachment}
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -76,7 +75,7 @@ const SubmissionHistory = ({ submissions = [] }) => {
                   }}
                 >
                   <Paperclip size={14} /> View Attachment Proof
-                </a>
+                </ProtectedAttachment>
               </div>
             )}
 

@@ -6,6 +6,7 @@ import ProgressBar from '../../components/ProgressBar';
 import Modal from '../../components/Modal';
 import ActivityTimeline from '../../components/ActivityTimeline';
 import SubmissionHistory from '../../components/SubmissionHistory';
+import ProtectedAttachment from '../../components/ProtectedAttachment';
 import {
   PlayCircle,
   Edit3,
@@ -229,14 +230,12 @@ const UserTaskDetails = () => {
 
           {task.attachment && (
             <div style={{ marginTop: '0.5rem' }}>
-              <a
-                href={`http://localhost:5000${task.attachment}`}
-                target="_blank"
-                rel="noreferrer"
+              <ProtectedAttachment
+                attachment={task.attachment}
                 className="btn btn-outline btn-sm"
               >
                 <Paperclip size={14} /> Download Task Reference File
-              </a>
+              </ProtectedAttachment>
             </div>
           )}
 

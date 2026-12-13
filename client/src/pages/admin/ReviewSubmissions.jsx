@@ -3,6 +3,7 @@ import API from '../../services/api';
 import Modal from '../../components/Modal';
 import { StatusBadge, PriorityBadge } from '../../components/Badge';
 import SubmissionHistory from '../../components/SubmissionHistory';
+import ProtectedAttachment from '../../components/ProtectedAttachment';
 import { CheckCircle2, XCircle, FileText, Paperclip, Send, Clock, User, AlertTriangle } from 'lucide-react';
 
 const ReviewSubmissions = () => {
@@ -143,14 +144,12 @@ const ReviewSubmissions = () => {
 
                 {sub.attachment && (
                   <div style={{ marginBottom: '0.75rem' }}>
-                    <a
-                      href={`http://localhost:5000${sub.attachment}`}
-                      target="_blank"
-                      rel="noreferrer"
+                    <ProtectedAttachment
+                      attachment={sub.attachment}
                       style={{ fontSize: '0.8rem', color: '#818cf8', display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontWeight: '600' }}
                     >
                       <Paperclip size={14} /> Attachment File Included
-                    </a>
+                    </ProtectedAttachment>
                   </div>
                 )}
               </div>
@@ -197,15 +196,13 @@ const ReviewSubmissions = () => {
 
             {selectedSub.attachment && (
               <div style={{ marginBottom: '1rem' }}>
-                <a
-                  href={`http://localhost:5000${selectedSub.attachment}`}
-                  target="_blank"
-                  rel="noreferrer"
+                <ProtectedAttachment
+                  attachment={selectedSub.attachment}
                   className="btn btn-outline btn-sm"
                   style={{ color: '#818cf8', borderColor: '#818cf8' }}
                 >
                   <Paperclip size={16} /> Open & Download Uploaded Proof / Screenshot
-                </a>
+                </ProtectedAttachment>
               </div>
             )}
           </div>

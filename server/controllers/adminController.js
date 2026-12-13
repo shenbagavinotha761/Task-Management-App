@@ -15,16 +15,24 @@ const createTask = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Please provide title, description, assigned user, and due date' });
     }
 
+    if (!isValidObjectId(assignedTo)) {
+      return res.status(400).json({ success: false, message: 'Invalid assigned user ID' });
+    }
+
     const assignedUser = await User.findById(assignedTo);
     if (!assignedUser) {
       return res.status(404).json({ success: false, message: 'Assigned User not found' });
+    }
+    if (assignedUser.role !== 'user') {
+      return res.status(400).json({ success: false, message: 'Tasks can only be assigned to normal user accounts' });
+    }
+    if (assignedUser.status !== 'active') {
+      return res.status(400).json({ success: false, message: 'Tasks can only be assigned to active user accounts' });
     }
 
     let attachment = '';
     if (req.file) {
       attachment = `/uploads/${req.file.filename}`;
-    } else if (req.body.attachment) {
-      attachment = req.body.attachment;
     }
 
     const task = await Task.create({
@@ -358,6 +366,14 @@ const getSubmissionById = async (req, res) => {
 const approveSubmission = async (req, res) => {
   try {
     const { adminComment } = req.body;
+    if (adminComment !== undefined && typeof adminComment !== 'string') {
+      return res.status(400).json({ success: false, message: 'Admin comment must be text' });
+    }
+
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid submission ID' });
+    }
+
     const submission = await Submission.findById(req.params.id);
 
     if (!submission) {
@@ -369,12 +385,26 @@ const approveSubmission = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Task not found' });
     }
 
-    // Update submission record
-    submission.reviewStatus = 'APPROVED';
-    submission.adminComment = adminComment || 'Work approved by Admin.';
-    submission.reviewedBy = req.user._id;
-    submission.reviewedAt = Date.now();
-    await submission.save();
+    const taskCanBeReviewed = task.status === 'AWAITING_REVIEW' || task.status === 'OVERDUE';
+    if (submission.reviewStatus !== 'PENDING' || !taskCanBeReviewed) {
+      return res.status(409).json({ success: false, message: 'Only pending submissions for tasks in a reviewable state can be approved' });
+    }
+
+    const reviewedSubmission = await Submission.findOneAndUpdate(
+      { _id: submission._id, reviewStatus: 'PENDING' },
+      {
+        $set: {
+          reviewStatus: 'APPROVED',
+          adminComment: adminComment || 'Work approved by Admin.',
+          reviewedBy: req.user._id,
+          reviewedAt: Date.now(),
+        },
+      },
+      { new: true, runValidators: true }
+    );
+    if (!reviewedSubmission) {
+      return res.status(409).json({ success: false, message: 'Submission has already been reviewed' });
+    }
 
     // Update Task status to COMPLETED
     task.status = 'COMPLETED';
@@ -387,14 +417,14 @@ const approveSubmission = async (req, res) => {
       taskId: task._id,
       userId: req.user._id,
       action: 'SUBMISSION_APPROVED',
-      description: `Submission #${submission.submissionNumber} APPROVED by Admin ${req.user.name}. Task marked as COMPLETED.`,
+      description: `Submission #${reviewedSubmission.submissionNumber} APPROVED by Admin ${req.user.name}. Task marked as COMPLETED.`,
     });
 
     // Notify assigned User
     await Notification.create({
       userId: task.assignedTo,
       title: 'Task Submission Approved! 🎉',
-      message: `Your work for task "${task.title}" was approved by Admin! Task status is now COMPLETED. Feedback: "${submission.adminComment}"`,
+      message: `Your work for task "${task.title}" was approved by Admin! Task status is now COMPLETED. Feedback: "${reviewedSubmission.adminComment}"`,
       type: 'TASK_APPROVED',
       relatedTaskId: task._id,
     });
@@ -402,7 +432,7 @@ const approveSubmission = async (req, res) => {
     return res.json({
       success: true,
       message: 'Submission approved and task marked as COMPLETED',
-      submission,
+      submission: reviewedSubmission,
       task,
     });
   } catch (error) {
@@ -418,8 +448,12 @@ const rejectSubmission = async (req, res) => {
   try {
     const { adminComment } = req.body;
 
-    if (!adminComment) {
-      return res.status(400).json({ success: false, message: 'Rejection reason is required' });
+    if (typeof adminComment !== 'string' || !adminComment.trim()) {
+      return res.status(400).json({ success: false, message: 'Rejection reason is required as text' });
+    }
+
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid submission ID' });
     }
 
     const submission = await Submission.findById(req.params.id);
@@ -432,12 +466,27 @@ const rejectSubmission = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Task not found' });
     }
 
-    // Update submission record
-    submission.reviewStatus = 'REJECTED';
-    submission.adminComment = adminComment;
-    submission.reviewedBy = req.user._id;
-    submission.reviewedAt = Date.now();
-    await submission.save();
+    const taskCanBeReviewed = task.status === 'AWAITING_REVIEW' || task.status === 'OVERDUE';
+    if (submission.reviewStatus !== 'PENDING' || !taskCanBeReviewed) {
+      return res.status(409).json({ success: false, message: 'Only pending submissions for tasks in a reviewable state can be rejected' });
+    }
+
+    const rejectionReason = adminComment.trim();
+    const reviewedSubmission = await Submission.findOneAndUpdate(
+      { _id: submission._id, reviewStatus: 'PENDING' },
+      {
+        $set: {
+          reviewStatus: 'REJECTED',
+          adminComment: rejectionReason,
+          reviewedBy: req.user._id,
+          reviewedAt: Date.now(),
+        },
+      },
+      { new: true, runValidators: true }
+    );
+    if (!reviewedSubmission) {
+      return res.status(409).json({ success: false, message: 'Submission has already been reviewed' });
+    }
 
     // Update Task status to REJECTED (returns to In Progress status workflow)
     task.status = 'REJECTED';
@@ -448,14 +497,14 @@ const rejectSubmission = async (req, res) => {
       taskId: task._id,
       userId: req.user._id,
       action: 'SUBMISSION_REJECTED',
-      description: `Submission #${submission.submissionNumber} REJECTED by Admin ${req.user.name}. Reason: "${adminComment}"`,
+      description: `Submission #${reviewedSubmission.submissionNumber} REJECTED by Admin ${req.user.name}. Reason: "${rejectionReason}"`,
     });
 
     // Notify assigned User
     await Notification.create({
       userId: task.assignedTo,
       title: 'Task Submission Needs Revision ⚠️',
-      message: `Your submission for task "${task.title}" needs revision. Rejection Reason: "${adminComment}". Please fix and resubmit.`,
+      message: `Your submission for task "${task.title}" needs revision. Rejection Reason: "${rejectionReason}". Please fix and resubmit.`,
       type: 'TASK_REJECTED',
       relatedTaskId: task._id,
     });
@@ -463,7 +512,7 @@ const rejectSubmission = async (req, res) => {
     return res.json({
       success: true,
       message: 'Submission rejected and sent back for revision',
-      submission,
+      submission: reviewedSubmission,
       task,
     });
   } catch (error) {

@@ -17,16 +17,16 @@ const {
   getAdminAnalytics,
 } = require('../controllers/adminController');
 const { protect, adminOnly } = require('../middleware/auth');
-const upload = require('../utils/upload');
+const uploadAttachment = require('../utils/upload');
 
 // Apply Protect & AdminOnly to all admin routes
 router.use(protect, adminOnly);
 
 // Tasks management
-router.post('/tasks', upload.single('attachment'), createTask);
+router.post('/tasks', uploadAttachment, createTask);
 router.get('/tasks', getAllTasks);
 router.get('/tasks/:id', getAdminTaskById);
-router.put('/tasks/:id', upload.single('attachment'), updateTask);
+router.put('/tasks/:id', uploadAttachment, updateTask);
 router.delete('/tasks/:id', deleteTask);
 
 // Submissions review

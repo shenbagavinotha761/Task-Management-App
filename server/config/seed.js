@@ -10,25 +10,46 @@ const Submission = require('../models/Submission');
 const Notification = require('../models/Notification');
 const Activity = require('../models/Activity');
 
+const requiredCredentialVariables = [
+  'SEED_ADMIN_EMAIL',
+  'SEED_ADMIN_PASSWORD',
+  'SEED_USER_1_EMAIL',
+  'SEED_USER_1_PASSWORD',
+  'SEED_USER_2_EMAIL',
+  'SEED_USER_2_PASSWORD',
+  'SEED_USER_3_EMAIL',
+  'SEED_USER_3_PASSWORD',
+  'SEED_USER_4_EMAIL',
+  'SEED_USER_4_PASSWORD',
+];
+
 const seedData = async () => {
   try {
+    const missingCredentialVariables = requiredCredentialVariables.filter(
+      (name) => !process.env[name] || !process.env[name].trim()
+    );
+    if (missingCredentialVariables.length > 0) {
+      throw new Error(
+        `Missing required seed credential environment variables: ${missingCredentialVariables.join(', ')}`
+      );
+    }
+
     const mongoUri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/smart_taskflow';
     await mongoose.connect(mongoUri);
     console.log('[Seed] Connected to MongoDB...');
 
-    // Clear existing collections
-    await User.deleteMany({});
-    await Task.deleteMany({});
-    await Submission.deleteMany({});
-    await Notification.deleteMany({});
-    await Activity.deleteMany({});
-    console.log('[Seed] Cleared existing data.');
+    const existingRecordCounts = await Promise.all(
+      [User, Task, Submission, Notification, Activity].map((Model) => Model.countDocuments())
+    );
+    if (existingRecordCounts.some((count) => count > 0)) {
+      throw new Error('Database contains existing records; seeding aborted to protect existing data.');
+    }
 
     // 1. Create Admin
     const admin = await User.create({
       name: 'Admin Manager',
-      email: 'admin@taskflow.com',
-      password: 'adminpassword123',
+      email: process.env.SEED_ADMIN_EMAIL,
+      password: process.env.SEED_ADMIN_PASSWORD,
       role: 'admin',
       status: 'active',
     });
@@ -36,32 +57,32 @@ const seedData = async () => {
     // 2. Create Users
     const lakshmi = await User.create({
       name: 'Lakshmi Narayanan',
-      email: 'lakshmi@taskflow.com',
-      password: 'userpassword123',
+      email: process.env.SEED_USER_1_EMAIL,
+      password: process.env.SEED_USER_1_PASSWORD,
       role: 'user',
       status: 'active',
     });
 
     const alex = await User.create({
       name: 'Alex Rivera',
-      email: 'alex@taskflow.com',
-      password: 'userpassword123',
+      email: process.env.SEED_USER_2_EMAIL,
+      password: process.env.SEED_USER_2_PASSWORD,
       role: 'user',
       status: 'active',
     });
 
     const priya = await User.create({
       name: 'Priya Sharma',
-      email: 'priya@taskflow.com',
-      password: 'userpassword123',
+      email: process.env.SEED_USER_3_EMAIL,
+      password: process.env.SEED_USER_3_PASSWORD,
       role: 'user',
       status: 'active',
     });
 
     const rahul = await User.create({
       name: 'Rahul Verma',
-      email: 'rahul@taskflow.com',
-      password: 'userpassword123',
+      email: process.env.SEED_USER_4_EMAIL,
+      password: process.env.SEED_USER_4_PASSWORD,
       role: 'user',
       status: 'active',
     });

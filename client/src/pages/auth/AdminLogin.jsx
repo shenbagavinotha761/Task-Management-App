@@ -4,8 +4,8 @@ import { AuthContext } from '../../context/AuthContext';
 import { ShieldCheck, Mail, Lock, ShieldAlert, ArrowRight } from 'lucide-react';
 
 const AdminLogin = () => {
-  const [email, setEmail] = useState('admin@taskflow.com');
-  const [password, setPassword] = useState('adminpassword123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -96,15 +96,6 @@ const AdminLogin = () => {
             {submitting ? 'Authenticating Admin...' : 'Sign In to Admin Portal'} <ArrowRight size={18} />
           </button>
         </form>
-
-        <div style={{ marginTop: '1.5rem', paddingTop: '1rem', borderTop: '1px solid #1e293b', textAlign: 'center' }}>
-          <div style={{ fontSize: '0.75rem', color: '#64748b', marginBottom: '0.3rem' }}>
-            DEFAULT ADMIN CREDENTIALS:
-          </div>
-          <code style={{ fontSize: '0.8rem', color: '#c084fc', background: 'rgba(168, 85, 247, 0.1)', padding: '0.2rem 0.6rem', borderRadius: '4px' }}>
-            admin@taskflow.com / adminpassword123
-          </code>
-        </div>
 
         <div style={{ marginTop: '1.25rem', textAlign: 'center', fontSize: '0.85rem' }}>
           Standard Team Member?{' '}
