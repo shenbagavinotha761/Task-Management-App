@@ -1,9 +1,13 @@
 const express = require('express');
 const cors = require('cors');
-const path = require('path');
 const dotenv = require('dotenv');
 
 dotenv.config();
+
+if (!process.env.JWT_SECRET || !process.env.JWT_SECRET.trim()) {
+  console.error('[Server] JWT_SECRET is required. Set it in the environment before starting the server.');
+  process.exit(1);
+}
 
 const connectDB = require('./config/db');
 const User = require('./models/User');
@@ -14,16 +18,27 @@ const userRoutes = require('./routes/userRoutes');
 const taskRoutes = require('./routes/taskRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const notificationRoutes = require('./routes/notificationRoutes');
+const fileRoutes = require('./routes/fileRoutes');
 
 const app = express();
 
 // Middleware
-app.use(cors());
+const allowedOrigins = [
+  'http://localhost:5173',
+  'http://localhost:5174',
+  ...(process.env.CORS_ALLOWED_ORIGINS || '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean),
+];
+
+app.use(cors({
+  origin: (origin, callback) => {
+    callback(null, allowedOrigins.includes(origin));
+  },
+}));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-
-// Static uploads folder for file/screenshot attachments
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // Connect to MongoDB
 connectDB().then(async () => {
@@ -49,6 +64,7 @@ app.use('/api/user', userRoutes);
 app.use('/api/tasks', taskRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/files', fileRoutes);
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {

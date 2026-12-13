@@ -2,7 +2,7 @@ const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 
 const generateToken = (id) => {
-  return jwt.sign({ id }, process.env.JWT_SECRET || 'smart_taskflow_jwt_secret_key_2026_internship_project', {
+  return jwt.sign({ id }, process.env.JWT_SECRET, {
     expiresIn: '7d',
   });
 };
@@ -12,7 +12,7 @@ const generateToken = (id) => {
 // @access  Public
 const registerUser = async (req, res) => {
   try {
-    const { name, email, password, role } = req.body;
+    const { name, email, password } = req.body;
 
     if (!name || !email || !password) {
       return res.status(400).json({ success: false, message: 'Please provide all required fields' });
@@ -23,14 +23,11 @@ const registerUser = async (req, res) => {
       return res.status(400).json({ success: false, message: 'User with this email already exists' });
     }
 
-    // Default role is user unless admin registers with role='admin'
-    const userRole = role === 'admin' ? 'admin' : 'user';
-
     const user = await User.create({
       name,
       email,
       password,
-      role: userRole,
+      role: 'user',
     });
 
     const token = generateToken(user._id);

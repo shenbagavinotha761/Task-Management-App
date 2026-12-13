@@ -31,11 +31,6 @@ const Login = () => {
     }
   };
 
-  const fillSampleUser = (sampleEmail) => {
-    setEmail(sampleEmail);
-    setPassword('userpassword123');
-  };
-
   return (
     <div className="auth-page">
       <div className="auth-card">
@@ -97,43 +92,6 @@ const Login = () => {
             {submitting ? 'Signing in...' : 'Sign In as User'} <ArrowRight size={18} />
           </button>
         </form>
-
-        {/* Quick Demo Pre-fill helper buttons */}
-        <div style={{ marginTop: '1.5rem', paddingTop: '1rem', borderTop: '1px solid #1e293b' }}>
-          <div style={{ fontSize: '0.75rem', color: '#64748b', textAlign: 'center', marginBottom: '0.5rem', fontWeight: '600' }}>
-            DEMO ACCOUNTS (CLICK TO AUTO-FILL)
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.4rem' }}>
-            <button
-              onClick={() => fillSampleUser('lakshmi@taskflow.com')}
-              className="btn btn-outline btn-sm"
-              style={{ fontSize: '0.75rem', justifyContent: 'center' }}
-            >
-              Lakshmi
-            </button>
-            <button
-              onClick={() => fillSampleUser('alex@taskflow.com')}
-              className="btn btn-outline btn-sm"
-              style={{ fontSize: '0.75rem', justifyContent: 'center' }}
-            >
-              Alex
-            </button>
-            <button
-              onClick={() => fillSampleUser('priya@taskflow.com')}
-              className="btn btn-outline btn-sm"
-              style={{ fontSize: '0.75rem', justifyContent: 'center' }}
-            >
-              Priya
-            </button>
-            <button
-              onClick={() => fillSampleUser('rahul@taskflow.com')}
-              className="btn btn-outline btn-sm"
-              style={{ fontSize: '0.75rem', justifyContent: 'center' }}
-            >
-              Rahul
-            </button>
-          </div>
-        </div>
 
         <div style={{ marginTop: '1.5rem', textAlign: 'center', fontSize: '0.85rem', color: '#94a3b8' }}>
           Don't have a user account?{' '}

@@ -117,6 +117,13 @@ const getTaskById = async (req, res) => {
 // @access  Private (User)
 const startTask = async (req, res) => {
   try {
+    if (req.user.role !== 'user') {
+      return res.status(403).json({ success: false, message: 'Only normal users can start tasks' });
+    }
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid task ID' });
+    }
+
     const task = await Task.findById(req.params.id);
 
     if (!task) {
@@ -231,6 +238,13 @@ const updateTaskProgress = async (req, res) => {
 const submitTask = async (req, res) => {
   try {
     const { workSummary, completionNotes, additionalComments } = req.body;
+    if (req.user.role !== 'user') {
+      return res.status(403).json({ success: false, message: 'Only normal users can submit tasks' });
+    }
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid task ID' });
+    }
+
     const task = await Task.findById(req.params.id);
 
     if (!task) {
@@ -257,8 +271,6 @@ const submitTask = async (req, res) => {
     let attachment = '';
     if (req.file) {
       attachment = `/uploads/${req.file.filename}`;
-    } else if (req.body.attachment) {
-      attachment = req.body.attachment;
     }
 
     // Calculate submission count number
